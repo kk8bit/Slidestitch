@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · 课件</title>
+<style>
+:root{--bg:#0e1013;--panel:#16191e;--line:#272c34;--fg:#e8eaed;--dim:#8b929e;--accent:#5b9dff}
+@media(prefers-color-scheme:light){:root{--bg:#f4f5f7;--panel:#fff;--line:#dfe2e7;--fg:#1a1d21;--dim:#697180;--accent:#2563eb}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:baseline;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);flex:none}
+h1{font-size:15px;font-weight:600;letter-spacing:.02em}
+header a.up{color:var(--dim);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:2px 8px;border-radius:5px}
+header a.up:hover{color:var(--accent);border-color:var(--accent)}
+header .meta{color:var(--dim);font-size:12px}
+header .sp{margin-left:auto;color:var(--dim);font-size:12px}
+kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font:11px ui-monospace,monospace}
+main{flex:1;display:flex;min-height:0}
+/* ── 笔记面板 ── */
+/* 参与 flex 流：展开时挤压舞台，而不是浮在上面盖住画面。宽度自适应视口，也可拖 */
+#notes{width:clamp(224px,23vw,420px);flex:none;border-right:1px solid var(--line);background:var(--panel);display:none;flex-direction:column;min-height:0;min-width:0}
+body.nb #notes{display:flex}
+#nresize{display:none;flex:none;width:7px;margin:0 -3px;cursor:col-resize;position:relative;z-index:3;touch-action:none}
+body.nb #nresize{display:block}
+#nresize::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:1px;background:var(--line);transition:background .12s,width .12s}
+#nresize:hover::after,#nresize.drag::after{background:var(--accent);width:3px;left:2px}
+#nhead{padding:9px 12px 7px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex:none}
+#nhead h3{font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.04em}
+#ncount{margin-left:auto;font:11px ui-monospace,monospace;color:var(--dim)}
+#ntrash{flex:none;display:none;border-bottom:1px solid var(--line);padding:6px 8px 5px;background:color-mix(in srgb,var(--dim) 9%,var(--panel))}
+#ntrash.on{display:block}
+#ntrash .hd{font-size:10.5px;color:var(--dim);letter-spacing:.03em;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+#ntrash .more{margin-left:auto;border:1px solid var(--line);background:none;color:var(--dim);font:inherit;font-size:10px;cursor:pointer;padding:0 5px;border-radius:4px;line-height:15px}
+#ntrash .more:hover{color:var(--accent);border-color:var(--accent)}
+.tr{display:flex;align-items:center;gap:7px;padding:1px 0}
+.tr .tt{font:10px ui-monospace,monospace;color:var(--dim);flex:none}
+.tr .tx{flex:1;min-width:0;font-size:11.5px;color:var(--dim);text-decoration:line-through;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .undo{flex:none;border:1px solid transparent;background:none;color:var(--accent);font:inherit;font-size:11px;cursor:pointer;padding:1px 6px;border-radius:4px}
+.tr .undo:hover{border-color:var(--accent)}
+#ntrash{max-height:24vh;overflow-y:auto}
+/* min-height:0 是关键：空间不够时让列表收缩，而不是把下面的输入框顶出面板 */
+#nlist{flex:1 1 auto;overflow-y:auto;padding:8px;min-height:0}
+#nempty{color:var(--dim);font-size:12px;line-height:1.7;padding:10px 4px}
+.nt{border-left:2px solid var(--line);padding:5px 8px 7px;margin-bottom:8px;border-radius:0 5px 5px 0;background:var(--bg);position:relative}
+.nt.mine{border-left-color:var(--accent)}
+.nt.near{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.nt .h{display:flex;align-items:baseline;gap:6px;margin-bottom:2px}
+.nt .who{font-size:11px;font-weight:600;color:var(--fg)}
+.nt .ts{font:10px ui-monospace,monospace;color:var(--accent);cursor:pointer;text-decoration:none}
+.nt .ts:hover{text-decoration:underline}
+.nt .tx{font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.nt .del{position:absolute;right:3px;top:3px;border:0;background:none;color:var(--dim);cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;opacity:0;border-radius:4px}
+.nt:hover .del{opacity:1}
+.nt .del:hover{color:#e5534b;background:var(--line)}
+#nform{flex:none;border-top:1px solid var(--line);padding:9px 10px 10px;display:flex;flex-direction:column;gap:7px}
+#nform input,#nform textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;font-size:12.5px;resize:none}
+#nform textarea{height:66px;line-height:1.5}
+#nform input:focus,#nform textarea:focus{outline:none;border-color:var(--accent)}
+.nrow{display:flex;align-items:center;gap:8px}
+#nstamp{font:11px ui-monospace,monospace;color:var(--dim);flex:1}
+#nform button{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+#nform button:hover{border-color:var(--accent);color:var(--accent)}
+#nsend{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important;font-weight:600}
+#nsend:hover{opacity:.88}
+#nsave.dirty{border-color:var(--accent);color:var(--accent)}
+#nsave.dirty::after{content:" ●";font-size:9px;vertical-align:2px}
+#ntip{font-size:11px;color:var(--dim);line-height:1.5}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;min-width:0;position:relative}
+#stage img,#stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 6px 30px rgba(0,0,0,.35)}
+#stage video{display:none;background:#000}
+body.vid #big{display:none}
+body.vid #vid{display:block}
+#src{display:none;align-items:center;gap:7px;font-size:12px;color:var(--dim);white-space:nowrap}
+body.vid #src{display:flex}
+#src b{color:var(--fg)}
+#toggle{position:relative;width:38px;height:21px;border-radius:11px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0;flex:none;transition:background .15s}
+#toggle::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+#toggle[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+#toggle[aria-pressed="true"]::after{transform:translateX(17px);background:#fff}
+.th.v span{background:var(--accent)}
+.th .vi{position:absolute;right:4px;top:4px;width:17px;height:17px;border-radius:50%;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center}
+.th.v .vi{display:flex}
+.th .vi::after{content:"";border-left:6px solid #fff;border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:2px}
+#marks i.v{background:var(--accent);opacity:.85;height:12px;top:3px;width:3px}
+#badge{position:absolute;left:24px;top:24px;background:rgba(0,0,0,.72);color:#fff;padding:5px 11px;border-radius:6px;font:12px ui-monospace,monospace;letter-spacing:.03em;pointer-events:none;opacity:0;transition:opacity .25s}
+#stage:hover #badge{opacity:1}
+#rail{width:212px;flex:none;border-left:1px solid var(--line);overflow-y:auto;background:var(--panel);padding:8px}
+.th{position:relative;display:block;width:100%;border:2px solid transparent;border-radius:5px;overflow:hidden;cursor:pointer;margin-bottom:7px;background:none;padding:0;line-height:0}
+.th img{width:100%;display:block;opacity:.62;transition:opacity .15s}
+.th:hover img{opacity:1}
+.th.on{border-color:var(--accent)}
+.th.on img{opacity:1}
+.th span{position:absolute;left:0;bottom:0;background:rgba(0,0,0,.75);color:#fff;font:10px ui-monospace,monospace;padding:2px 5px;border-radius:0 5px 0 0;line-height:1.4}
+footer{flex:none;border-top:1px solid var(--line);background:var(--panel);padding:7px 16px 10px}
+audio{display:none}
+/* 进度条：底轨 + 已播放 + PPT 切换刻度 + 播放头，全部走主题色 */
+#marks{position:relative;height:24px;cursor:pointer;margin-bottom:5px;touch-action:none}
+#marks::before{content:"";position:absolute;left:0;right:0;top:10px;height:4px;border-radius:2px;background:var(--line)}
+#prog{position:absolute;left:0;top:10px;height:4px;border-radius:2px;background:var(--accent);opacity:.5;pointer-events:none}
+#marks i{position:absolute;top:8px;width:2px;height:8px;background:var(--dim);opacity:.55;border-radius:1px}
+#marks i.on{background:var(--accent);opacity:1;height:14px;top:5px;width:3px}
+#marks i.v{background:var(--accent);opacity:.9;height:12px;top:6px;width:3px}
+#play{position:absolute;top:4px;height:16px;width:3px;border-radius:2px;background:var(--fg);
+  pointer-events:none;transition:left .1s linear;box-shadow:0 0 0 2px var(--panel)}
+#marks:hover #play,#marks.drag #play{height:20px;top:2px}
+.row{display:flex;align-items:center;gap:11px}
+.ctl{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;
+  font:inherit;border-radius:7px;height:30px;display:flex;align-items:center;justify-content:center}
+.ctl:hover{border-color:var(--accent);color:var(--accent)}
+#pp{width:34px;background:var(--accent);border-color:var(--accent);color:#fff}
+#pp:hover{opacity:.88;color:#fff}
+#pp svg{width:13px;height:13px;fill:currentColor}
+.jump{width:30px;font-size:11px;font-family:ui-monospace,monospace}
+#rate{padding:0 9px;font:11.5px ui-monospace,monospace;letter-spacing:.02em}
+.time{font:12px ui-monospace,monospace;color:var(--dim);white-space:nowrap;flex:none}
+.time b{color:var(--fg);font-weight:600}
+.stat{font:12px ui-monospace,monospace;color:var(--dim);white-space:nowrap;margin-left:auto}
+.stat b{color:var(--fg);font-weight:600}
+@media(max-width:760px){.jump{display:none}.stat{font-size:11px}}
+@media(max-width:1100px){#notes{width:248px}}
+@media(max-width:860px){#notes{width:224px}}
+@media(max-width:760px){
+  /* 竖排：笔记在上、画面居中、缩略图成横条。笔记要留够高度，否则表单会被挤出去 */
+  main{flex-direction:column}
+  #notes{width:auto!important;border-right:0;border-bottom:1px solid var(--line);flex:1 1 48%;min-height:352px}
+  body.nb #stage{flex:1 1 28%;min-height:130px}
+  #nform{padding:7px 9px 8px;gap:6px}
+  #nform textarea{height:48px}
+  #ntrash{max-height:16vh}
+  #nresize{width:auto;height:9px;margin:-4px 0;cursor:row-resize}
+  #nresize::after{left:0;right:0;top:4px;bottom:auto;width:auto;height:1px}
+  #nresize:hover::after,#nresize.drag::after{height:3px;top:3px;width:auto}
+  #rail{width:auto;height:104px;flex:none;display:flex;gap:7px;border-left:0;border-top:1px solid var(--line)}
+  .th{width:132px;flex:none;margin:0}
+  header .sp{display:none}
+  #nform textarea{height:54px}
+}
+#ntoggle,#nrefresh{border:1px solid var(--line);background:none;color:var(--dim);border-radius:5px;padding:2px 8px;font:inherit;font-size:12px;cursor:pointer;flex:none}
+#ntoggle:hover,#nrefresh:hover{color:var(--accent);border-color:var(--accent)}
+body.nb #ntoggle{background:var(--accent);border-color:var(--accent);color:#fff}
+#nrefresh.spin{color:var(--accent);border-color:var(--accent)}
+</style></head><body>
+<header>
+  <a class="up" href="../index.html">← 全部</a>
+  <button id="ntoggle">笔记</button>
+  <button id="nrefresh" title="重新读取 notes/all.js —— 覆盖过文件就点这里，不会打断播放">刷新</button>
+  <h1>__TITLE__</h1>
+  <span class="meta">__META__</span>
+  <span class="sp"><kbd>空格</kbd> 播放 <kbd>↑</kbd><kbd>↓</kbd> 翻页 <kbd>←</kbd><kbd>→</kbd> ±10s <kbd>V</kbd> 音源</span>
+</header>
+<main>
+  <aside id="notes">
+    <div id="nhead"><h3>笔记</h3><span id="ncount"></span></div>
+    <div id="ntrash"></div>
+    <div id="nlist"></div>
+    <div id="nform">
+      <input id="nauthor" placeholder="你的名字" autocomplete="off" spellcheck="false">
+      <textarea id="ntext" placeholder="记点什么…"></textarea>
+      <div class="nrow">
+        <span id="nstamp">0:00</span>
+        <button id="nsend">发送</button>
+      </div>
+      <div class="nrow">
+        <button id="nsave" title="导出当前所有人的笔记（不含已删除），覆盖 notes/all.js 即可">导出最新</button>
+      </div>
+      <div id="ntip"></div>
+    </div>
+  </aside>
+  <div id="nresize" title="拖动调整宽度，双击复原"></div>
+  <div id="stage"><img id="big" alt=""><video id="vid" playsinline preload="metadata"></video><div id="badge"></div></div>
+  <aside id="rail"></aside>
+</main>
+<footer>
+  <div id="marks"><div id="prog"></div><div id="play"></div></div>
+  <div class="row">
+    <audio id="a" preload="metadata" src="audio.m4a"></audio>
+    <button id="pp" class="ctl" title="播放 / 暂停（空格）"><svg id="ppi" viewBox="0 0 12 14"><path d="M1 1l10 6-10 6z"/></svg></button>
+    <button id="back" class="ctl jump" title="后退 10 秒（←）">−10</button>
+    <button id="fwd" class="ctl jump" title="前进 10 秒（→）">+10</button>
+    <button id="rate" class="ctl" title="播放速度">1.0×</button>
+    <span class="time"><b id="cur">0:00</b> / <span id="dur">—</span></span>
+    <span id="src">声音 <b id="srcnow">录音</b>
+      <button id="toggle" aria-pressed="false" title="切换：课堂录音 / 视频原声"></button></span>
+    <span class="stat"><b id="idx">1</b>/__N__ · <b id="clock">__CLOCK0__</b></span>
+  </div>
+</footer>
+<script>
+const D=__DATA__;
+const T=__TOTAL__;
+const SESSION=__SESSION__;      // 播放位置和笔记都按场次分开存
+const $=s=>document.getElementById(s);
+const a=$('a'),big=$('big'),vid=$('vid'),rail=$('rail'),marks=$('marks'),play=$('play'),
+      badge=$('badge'),idx=$('idx'),clock=$('clock'),prog=$('prog'),
+      pp=$('pp'),ppPath=$('ppi').querySelector('path'),curT=$('cur'),durT=$('dur'),rateB=$('rate'),
+      toggle=$('toggle'),srcnow=$('srcnow');
+let cur=-1, useVid=false;      // useVid: 视频段落里改听视频原声
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+D.forEach((d,i)=>{
+  const b=document.createElement('button');
+  b.className='th'+(d.v?' v':'');
+  b.title=d.n+' · 拍摄 '+d.w+(d.v?' · 视频 '+fmt(d.d):'');
+  b.innerHTML='<img loading="lazy" src="thumbs/'+d.f+'"><span>'+fmt(d.o)+'</span><i class="vi"></i>';
+  b.onclick=()=>{a.currentTime=d.o+.01};
+  rail.appendChild(b);
+  const m=document.createElement('i');
+  if(d.v)m.className='v';
+  m.style.left=(d.o/T*100)+'%';marks.appendChild(m);
+});
+const ths=[...rail.children],mks=[...marks.querySelectorAll('i')];
+function show(i,scroll){
+  if(i===cur||i<0)return;
+  if(cur>=0){ths[cur].classList.remove('on');mks[cur].classList.remove('on')}
+  cur=i;ths[i].classList.add('on');mks[i].classList.add('on');
+  const d=D[i];
+  document.body.classList.toggle('vid',!!d.v);
+  if(d.v){ if(!vid.src.endsWith(encodeURI(d.v))) vid.src='clips/'+encodeURI(d.v); }
+  else   { vid.pause(); big.src='slides/'+d.f; }
+  idx.textContent=i+1;clock.textContent=d.w;
+  badge.textContent=(i+1)+' / '+D.length+' · 拍摄 '+d.w+(d.v?' · 视频 '+fmt(d.d):'');
+  applyAudio();
+  if(scroll)ths[i].scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+// 录音始终是时钟：切到视频原声时只是把录音静音，时间轴不受影响
+function applyAudio(){
+  const onVid=cur>=0&&!!D[cur].v, v=onVid&&useVid;
+  a.muted=v; vid.muted=!v;
+  srcnow.textContent=v?'视频原声':'录音';
+  toggle.setAttribute('aria-pressed',String(useVid));
+}
+toggle.onclick=()=>{useVid=!useVid;applyAudio()};
+function at(t){let lo=0,hi=D.length-1,r=0;
+  while(lo<=hi){const m=(lo+hi)>>1;if(D[m].o<=t){r=m;lo=m+1}else hi=m-1}return r}
+// 视频跟着录音的进度走：超过 .35s 就拉回，避免每帧都 seek
+function syncVid(t){
+  const d=D[cur]; if(!d||!d.v)return;
+  const local=t-d.o;
+  if(local<0||local>d.d){ if(!vid.paused)vid.pause(); return }
+  if(vid.readyState&&Math.abs(vid.currentTime-local)>.35) vid.currentTime=local;
+  if(!a.paused&&vid.paused) vid.play().catch(()=>{});
+  if(a.paused&&!vid.paused) vid.pause();
+}
+const ICON_PLAY='M1 1l10 6-10 6z',ICON_PAUSE='M1.5 1h3.5v12H1.5zM7 1h3.5v12H7z';
+function paint(t){
+  const p=Math.max(0,Math.min(1,t/T))*100;
+  play.style.left=p+'%';prog.style.width=p+'%';curT.textContent=fmt(t);
+}
+const POS='pos:'+SESSION;let lastSave=0;
+a.addEventListener('timeupdate',()=>{
+  const t=a.currentTime;show(at(t),1);syncVid(t);paint(t);
+  if(Date.now()-lastSave>4000){                 // 记住播放位置，下次打开接着听
+    lastSave=Date.now();
+    if(t>5&&t<T-8)localStorage.setItem(POS,t.toFixed(1));
+    else localStorage.removeItem(POS);
+  }
+});
+a.addEventListener('play',()=>{ppPath.setAttribute('d',ICON_PAUSE);syncVid(a.currentTime)});
+a.addEventListener('pause',()=>{ppPath.setAttribute('d',ICON_PLAY);vid.pause();
+  if(a.currentTime>5&&a.currentTime<T-8)localStorage.setItem(POS,a.currentTime.toFixed(1))});
+a.addEventListener('seeking',()=>syncVid(a.currentTime));
+a.addEventListener('ended',()=>localStorage.removeItem(POS));
+addEventListener('beforeunload',()=>{
+  if(a.currentTime>5&&a.currentTime<T-8)localStorage.setItem(POS,a.currentTime.toFixed(1));
+});
+a.addEventListener('loadedmetadata',()=>{
+  durT.textContent=fmt(a.duration||T);
+  const s=parseFloat(localStorage.getItem(POS)||'0');
+  if(s>5&&s<T-8){a.currentTime=s;paint(s);ntip.textContent='已回到上次听到的 '+fmt(s)}
+});
+
+pp.onclick=()=>a.paused?a.play():a.pause();
+$('back').onclick=()=>a.currentTime=Math.max(0,a.currentTime-10);
+$('fwd').onclick=()=>a.currentTime=Math.min(T,a.currentTime+10);
+const RATES=[1,1.25,1.5,1.75,2];
+let ri=Math.max(0,RATES.indexOf(parseFloat(localStorage.getItem('rate')||'1')));
+function applyRate(){
+  a.playbackRate=vid.playbackRate=RATES[ri];
+  rateB.textContent=(RATES[ri]%1?RATES[ri]:RATES[ri].toFixed(1))+'×';
+  localStorage.setItem('rate',RATES[ri]);
+}
+rateB.onclick=()=>{ri=(ri+1)%RATES.length;applyRate()};
+applyRate();
+
+// 进度条：点击或拖动都能定位
+let seeking=false;
+const seekTo=e=>{const r=marks.getBoundingClientRect();
+  a.currentTime=Math.max(0,Math.min(T,(e.clientX-r.left)/r.width*T))};
+marks.addEventListener('pointerdown',e=>{
+  seeking=true;marks.setPointerCapture(e.pointerId);marks.classList.add('drag');seekTo(e);e.preventDefault()});
+marks.addEventListener('pointermove',e=>{if(seeking)seekTo(e)});
+const endSeek=()=>{seeking=false;marks.classList.remove('drag')};
+marks.addEventListener('pointerup',endSeek);
+marks.addEventListener('pointercancel',endSeek);
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key===' '){e.preventDefault();a.paused?a.play():a.pause()}
+  // 上下＝翻页（对着右边竖排的缩略图），左右＝快退快进（对着底部横向的进度条）
+  else if(e.key==='ArrowDown'&&cur<D.length-1){e.preventDefault();a.currentTime=D[cur+1].o+.01}
+  else if(e.key==='ArrowUp'&&cur>0){e.preventDefault();a.currentTime=D[cur-1].o+.01}
+  else if(e.key==='ArrowRight'){e.preventDefault();a.currentTime=Math.min(T,a.currentTime+10)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();a.currentTime=Math.max(0,a.currentTime-10)}
+  else if(e.key==='v'||e.key==='V'){toggle.click()}
+});
+show(0,0);
+
+/* ══════════ 笔记 ══════════
+   file:// 下网页不能写磁盘，所以：写入走 localStorage（即时、刷新不丢），
+   分享走「导出文件」。页面加载时把 notes/ 里所有人的笔记读进来一起显示。 */
+const LS='notes:'+SESSION+':';
+const nlist=$('nlist'),nauthor=$('nauthor'),ntext=$('ntext'),nsend=$('nsend'),
+      nsave=$('nsave'),nstamp=$('nstamp'),ncount=$('ncount'),ntip=$('ntip'),
+      ntoggle=$('ntoggle');
+let FILED={};                    // 从 notes/*.js 读进来的（别人的/已导出的）
+let dirty=false;
+
+const me=()=>nauthor.value.trim();
+const mine=()=>{try{return JSON.parse(localStorage.getItem(LS+me())||'[]')}catch(e){return[]}};
+const setMine=v=>localStorage.setItem(LS+me(),JSON.stringify(v));
+const key=n=>(n.at||'')+'|'+n.t+'|'+n.text;
+
+/* 笔记只认 notes/all.js 这一个文件（file:// 下 fetch 读不了同级文件，
+   所以用 <script> 回调；固定文件名就不需要任何索引，覆盖它即生效）。
+   单个 {author,items} 或多人数组都收。 */
+window.NOTES_LOAD=d=>{
+  if(!d)return;
+  for(const one of (Array.isArray(d)?d:[d])){
+    if(!one||!one.author||!Array.isArray(one.items))continue;
+    FILED[one.author]=(FILED[one.author]||[]).concat(one.items);
+  }
+  renderNotes();
+};
+/* 回收站只活在本次会话里，刷新就没了——文件才是唯一真相。
+   自己刚写还没导出的，删了就是真删；文件里的，删除只是本次隐藏，
+   导出覆盖 all.js 才永久生效，不导出就刷新的话它会回来。 */
+const gkey=n=>n.who+'|'+key(n);
+let trash=[];
+localStorage.removeItem(LS+'#deleted');        // 旧版本的持久化删除标记，清掉
+function delNote(n){
+  trash.push({who:n.who,t:n.t,text:n.text,at:n.at,filed:n.filed});
+  if(!n.filed)setMine(mine().filter(x=>key(x)!==key(n)));   // 本地未导出的直接移除
+  markDirty();renderNotes();
+}
+function undoNote(item){
+  trash=trash.filter(x=>gkey(x)!==gkey(item));
+  if(!item.filed){const v=mine();v.push({t:item.t,text:item.text,at:item.at});setMine(v)}
+  renderNotes();
+}
+function allNotes(){
+  const out=[],seen=new Set();
+  for(const [au,items] of Object.entries(FILED))
+    for(const n of items){const k=au+'|'+key(n);if(!seen.has(k)){seen.add(k);out.push({...n,who:au,filed:1})}}
+  const m=me();
+  if(m) for(const n of mine()){const k=m+'|'+key(n);if(!seen.has(k)){seen.add(k);out.push({...n,who:m,filed:0})}}
+  return out.sort((x,y)=>x.t-y.t);
+}
+let noteEls=[],flash=null,trashOpen=false;
+function renderNotes(){
+  const m=me(),t=a.currentTime;
+  const gone=new Set(trash.map(gkey));
+  const live=allNotes().filter(n=>!gone.has(gkey(n)));
+  const dead=trash;
+  ncount.textContent=live.length?live.length+' 条':'';
+  noteEls=[];
+
+  // 顶部回收条：默认只留最近删的那条，免得删多了占地方；点「全部 N」可展开
+  const trashBar=$('ntrash');
+  trashBar.className=dead.length?'on':'';
+  trashBar.innerHTML='';
+  if(dead.length){
+    const shown=trashOpen?dead.slice().reverse():dead.slice(-1);   // trash 本身就是删除顺序
+    const hd=document.createElement('div');hd.className='hd';
+    hd.append('已删除 '+dead.length+' 条（不会被导出）');
+    if(dead.length>1){
+      const more=document.createElement('button');
+      more.className='more';more.textContent=trashOpen?'收起':'全部 '+dead.length;
+      more.onclick=()=>{trashOpen=!trashOpen;renderNotes()};
+      hd.appendChild(more);
+    }
+    trashBar.appendChild(hd);
+    shown.forEach(n=>{
+      const row=document.createElement('div');row.className='tr';
+      const tt=document.createElement('span');tt.className='tt';tt.textContent=fmt(n.t);
+      const tx=document.createElement('span');tx.className='tx';
+      tx.textContent=n.text.split('\n')[0];tx.title=n.who+'：'+n.text;
+      const ub=document.createElement('button');
+      ub.className='undo';ub.textContent='恢复';ub.onclick=()=>undoNote(n);
+      row.append(tt,tx,ub);trashBar.appendChild(row);
+    });
+  }else trashOpen=false;
+
+  if(!live.length){
+    nlist.innerHTML=dead.length?'<div id="nempty">笔记都在上面的已删除里，点「恢复」拿回来。</div>'
+      :'<div id="nempty">还没有笔记。<br>写下想法点「发送」，会自动记下当前的播放时间；<br>以后回看点时间戳就能跳回来。</div>';
+    return;
+  }
+  nlist.innerHTML='';
+  live.forEach(n=>{
+    const el=document.createElement('div');
+    el.className='nt'+(n.who===m?' mine':'')+(Math.abs(n.t-t)<25?' near':'');
+    noteEls.push({el,t:n.t});
+    if(flash&&key(n)===flash&&n.who===m)setTimeout(()=>el.scrollIntoView({block:'nearest',behavior:'smooth'}),0);
+    const ts=document.createElement('a');
+    ts.className='ts';ts.textContent=fmt(n.t);ts.href='#';
+    ts.onclick=e=>{e.preventDefault();a.currentTime=n.t};
+    const h=document.createElement('div');h.className='h';
+    const w=document.createElement('span');w.className='who';w.textContent=n.who;
+    h.append(w,ts);
+    const tx=document.createElement('div');tx.className='tx';tx.textContent=n.text;
+    el.append(h,tx);
+    const db=document.createElement('button');
+    db.className='del';db.textContent='×';db.title='删除（可恢复）';
+    db.onclick=()=>delNote(n);
+    el.appendChild(db);
+    nlist.appendChild(el);
+  });
+}
+function markDirty(){dirty=true;nsave.classList.add('dirty');
+  ntip.textContent='有改动未导出';}
+function send(){
+  const txt=ntext.value.trim();
+  if(!txt){ntext.focus();return}
+  if(!me()){ntip.textContent='先填一下你的名字';nauthor.focus();return}
+  const item={t:+a.currentTime.toFixed(2),text:txt,at:new Date().toISOString()};
+  const v=mine();v.push(item);
+  setMine(v);ntext.value='';markDirty();
+  flash=key(item);renderNotes();flash=null;
+}
+nsend.onclick=send;
+ntext.addEventListener('keydown',e=>{
+  e.stopPropagation();                                   // 别让空格触发播放
+  if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}
+});
+nauthor.addEventListener('keydown',e=>{e.stopPropagation();
+  if(e.key==='Enter'){e.preventDefault();ntext.focus()}});
+nauthor.addEventListener('input',()=>{                   // 换个名字＝换一份笔记
+  localStorage.setItem('notes:lastAuthor',me());renderNotes();
+  ntip.textContent=me()?'':'先填一下你的名字';
+});
+function download(name,payload){
+  const body='NOTES_LOAD('+JSON.stringify(payload,null,1)+');\n';
+  const url=URL.createObjectURL(new Blob([body],{type:'text/javascript'}));
+  const link=document.createElement('a');
+  link.href=url;link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+// 一个按钮搞定：把当前所有人的笔记（不含已删除）打成 all.js，覆盖同名文件即可
+nsave.onclick=()=>{
+  const gone=new Set(trash.map(gkey)),by={};
+  for(const n of allNotes()){
+    if(gone.has(gkey(n)))continue;
+    (by[n.who]=by[n.who]||[]).push({t:n.t,text:n.text,at:n.at});
+  }
+  const authors=Object.keys(by);
+  if(!authors.length){ntip.textContent='还没有笔记可导出';return}
+  const total=authors.reduce((s,k)=>s+by[k].length,0);
+  download('all.js',authors.map(au=>({session:SESSION,author:au,items:by[au]})));
+  dirty=false;nsave.classList.remove('dirty');
+  ntip.textContent=`已下载 all.js（${authors.join('、')}，${total} 条）`
+    +' —— 覆盖 notes/all.js，刷新即可';
+};
+// 宽屏默认展开，窄屏默认收起；用户的选择记下来
+const nbPref=localStorage.getItem('notes:panel');
+if(nbPref==null?innerWidth>860:nbPref==='1')document.body.classList.add('nb');
+ntoggle.onclick=()=>{
+  const on=document.body.classList.toggle('nb');
+  localStorage.setItem('notes:panel',on?'1':'0');
+};
+
+/* 拖动分隔条调整笔记面板。横排拖宽度、竖排拖高度，各记各的。
+   不拖就走 CSS 里的自适应尺寸（clamp/百分比），跟着窗口走。 */
+const npanel=$('notes'),nresize=$('nresize'),mainEl=document.querySelector('main');
+const isCol=()=>getComputedStyle(mainEl).flexDirection==='column';
+function applyNotesSize(){
+  npanel.style.width='';npanel.style.flex='';
+  const v=localStorage.getItem(isCol()?'notes:h':'notes:w');
+  if(!v)return;
+  if(isCol())npanel.style.flex='0 0 '+v+'px';
+  else{npanel.style.width=v+'px';npanel.style.flex='none'}
+}
+let ndrag=null;
+nresize.addEventListener('pointerdown',e=>{
+  const col=isCol();
+  ndrag={col,from:col?e.clientY:e.clientX,size:col?npanel.offsetHeight:npanel.offsetWidth};
+  nresize.setPointerCapture(e.pointerId);
+  nresize.classList.add('drag');document.body.style.userSelect='none';
+  e.preventDefault();
+});
+nresize.addEventListener('pointermove',e=>{
+  if(!ndrag)return;
+  const d=(ndrag.col?e.clientY:e.clientX)-ndrag.from;
+  const lo=ndrag.col?150:190, hi=(ndrag.col?innerHeight*.72:innerWidth*.62);
+  const s=Math.round(Math.max(lo,Math.min(hi,ndrag.size+d)));
+  if(ndrag.col)npanel.style.flex='0 0 '+s+'px';
+  else{npanel.style.width=s+'px';npanel.style.flex='none'}
+});
+function endDrag(){
+  if(!ndrag)return;
+  localStorage.setItem(ndrag.col?'notes:h':'notes:w',
+    Math.round(ndrag.col?npanel.offsetHeight:npanel.offsetWidth));
+  ndrag=null;nresize.classList.remove('drag');document.body.style.userSelect='';
+}
+nresize.addEventListener('pointerup',endDrag);
+nresize.addEventListener('pointercancel',endDrag);
+nresize.addEventListener('dblclick',()=>{          // 双击复原成自适应
+  localStorage.removeItem('notes:w');localStorage.removeItem('notes:h');
+  npanel.style.width='';npanel.style.flex='';
+});
+addEventListener('resize',applyNotesSize);
+applyNotesSize();
+a.addEventListener('timeupdate',()=>{
+  nstamp.textContent='将标记 '+fmt(a.currentTime);
+  const t=a.currentTime;                                 // 只切 class，不重建 DOM
+  noteEls.forEach(o=>o.el.classList.toggle('near',Math.abs(o.t-t)<25));
+});
+nauthor.value=localStorage.getItem('notes:lastAuthor')||'';
+nstamp.textContent='将标记 0:00';
+/* 读 notes/all.js。URL 上带时间戳是必须的——浏览器会缓存这个脚本，
+   否则你替换了文件、刷新页面，看到的还是旧内容。 */
+let noteScript=null;
+function loadNotes(then){
+  FILED={};
+  if(noteScript)noteScript.remove();
+  noteScript=document.createElement('script');
+  noteScript.src='notes/all.js?_='+Date.now();
+  noteScript.onload=()=>{renderNotes();then&&then(true)};
+  noteScript.onerror=()=>{renderNotes();then&&then(false)};
+  document.head.appendChild(noteScript);
+}
+$('nrefresh').onclick=()=>{
+  const b=$('nrefresh');b.classList.add('spin');b.disabled=true;
+  trash=[];trashOpen=false;               // 回到文件的当前状态，回收条一并清空
+  loadNotes(ok=>{
+    b.classList.remove('spin');b.disabled=false;
+    const n=allNotes().length;
+    ntip.textContent=ok?`已重新读取 notes/all.js（${n} 条）`:'notes/all.js 还不存在';
+  });
+};
+renderNotes();
+loadNotes();
+</script></body></html>
