@@ -172,3 +172,9 @@ brew install ffmpeg
 ```
 
 视频渲染用 Apple VideoToolbox 硬件编码，Apple Silicon 上最快。
+
+---
+
+## 许可
+
+[MIT](LICENSE) —— 随便拿去用、改、商用都行，保留版权声明即可。
